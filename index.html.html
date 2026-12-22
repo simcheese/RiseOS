@@ -1,0 +1,1374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rise OS</title>
+<meta name="description" content="Rise OS is a fast, smooth self-improvement app with a daily planner, habit streaks, streak saves, goals, focus timer, journal and coach chat, in a dark liquid glass design.">
+<meta name="theme-color" content="#02060c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rise OS">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2302060c'/%3E%3Ccircle cx='90' cy='90' r='56' fill='%230284c7' fill-opacity='.25' stroke='%2338bdf8' stroke-width='6'/%3E%3Cpath d='M90 52l22 38h-14v38H82V90H68z' fill='%237dd3fc'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2302060c'/%3E%3Ccircle cx='90' cy='90' r='56' fill='%230284c7' fill-opacity='.25' stroke='%2338bdf8' stroke-width='6'/%3E%3Cpath d='M90 52l22 38h-14v38H82V90H68z' fill='%237dd3fc'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<style>
+:root{
+  color-scheme:dark;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  background:#02060c;
+}
+*{box-sizing:inherit}
+/* Lightweight static ambient gradients — zero continuous GPU blur animation */
+body{
+  margin:0;
+  min-height:100vh;
+  color:#eef2ff;
+  font:15px/1.55 Sora,system-ui,-apple-system,sans-serif;
+  background-color:#02060c;
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(11,90,138,.42) 0%, rgba(6,53,84,.18) 32%, transparent 62%),
+    radial-gradient(circle at 88% 92%, rgba(8,110,125,.38) 0%, rgba(7,58,92,.16) 34%, transparent 64%),
+    radial-gradient(circle at 70% 25%, rgba(14,165,233,.10) 0%, transparent 45%);
+  background-attachment:fixed;
+  overflow-x:hidden;
+}
+@keyframes viewIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+main{
+  position:relative;
+  z-index:1;
+  width:100%;
+  max-width:600px;
+  margin:auto;
+  padding:clamp(18px,4.5vw,28px) clamp(12px,3.5vw,16px) calc(108px + env(safe-area-inset-bottom,0px));
+}
+main.view-anim{animation:viewIn .22s cubic-bezier(.22,1,.36,1)}
+h1{
+  font-weight:300;
+  font-size:clamp(26px,7vw,32px);
+  margin:0 0 16px;
+  letter-spacing:-.035em;
+  background:linear-gradient(120deg,#f8fbff,#9ddcff);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+h2{font-size:15px;font-weight:600;letter-spacing:-.01em;margin:0 0 12px;color:#e0f2fe}
+
+/* Clean, lightweight dark liquid-glass surfaces */
+.glass,nav{
+  background:linear-gradient(155deg,rgba(255,255,255,.085),rgba(10,22,40,.72));
+  border:1px solid rgba(255,255,255,.13);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 14px 32px rgba(0,0,0,.38);
+}
+.glass{
+  border-radius:24px;
+  padding:clamp(15px,4vw,20px);
+  margin-bottom:14px;
+  transition:border-color .18s ease,transform .18s ease;
+}
+.glass:hover{border-color:rgba(125,211,252,.26)}
+
+input,textarea{
+  width:100%;
+  min-height:44px;
+  background:rgba(0,6,14,.52);
+  border:1px solid rgba(255,255,255,.13);
+  border-radius:16px;
+  color:inherit;
+  font:inherit;
+  font-size:16px;
+  padding:11px 14px;
+  margin:4px 0 10px;
+  transition:border-color .15s ease,background .15s ease;
+}
+textarea{min-height:84px;resize:vertical}
+input:focus,textarea:focus{
+  outline:none;
+  border-color:rgba(56,189,248,.65);
+  background:rgba(0,10,22,.68);
+}
+button{
+  font:inherit;
+  color:inherit;
+  cursor:pointer;
+  min-height:40px;
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:99px;
+  padding:9px 15px;
+  margin:3px 4px 3px 0;
+  touch-action:manipulation;
+  transition:transform .14s ease,background .15s ease,border-color .15s ease,opacity .15s ease;
+}
+button:hover:not(:disabled){background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28)}
+button:active:not(:disabled){transform:scale(.96)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.go{
+  background:linear-gradient(120deg,#0284c7,#0891b2);
+  border-color:rgba(125,211,252,.45);
+  font-weight:600;
+  box-shadow:0 6px 18px rgba(2,132,199,.28),inset 0 1px 0 rgba(255,255,255,.32);
+}
+.go:hover:not(:disabled){background:linear-gradient(120deg,#0ea5e9,#06b6d4)}
+.danger{background:linear-gradient(120deg,#991b1b,#7f1d1d);border-color:rgba(252,165,165,.3)}
+.save-btn{
+  background:linear-gradient(120deg,rgba(14,165,233,.28),rgba(56,189,248,.18));
+  border-color:rgba(125,211,252,.45);
+  color:#bae6fd;
+  font-size:12.5px;
+  padding:6px 12px;
+  min-height:34px;
+  flex-shrink:0;
+}
+.save-btn:hover:not(:disabled){background:linear-gradient(120deg,rgba(14,165,233,.4),rgba(56,189,248,.28));}
+.shields{display:flex;align-items:center;gap:8px;margin:6px 0 8px;}
+.shield{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:36px;
+  height:36px;
+  border-radius:12px;
+  background:rgba(14,165,233,.18);
+  border:1px solid rgba(125,211,252,.42);
+  font-size:18px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
+}
+.shield.empty{
+  opacity:.3;
+  background:rgba(255,255,255,.04);
+  border-color:rgba(255,255,255,.12);
+  box-shadow:none;
+}
+.streak-meta{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.streak-big{font-size:22px;font-weight:600;color:#7dd3fc;}
+.at-risk{color:#fca5a5;}
+.saved-badge{color:#7dd3fc;}
+input{accent-color:#0ea5e9}
+:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
+
+nav{
+  position:fixed;
+  left:8px;
+  right:8px;
+  bottom:calc(8px + env(safe-area-inset-bottom,0px));
+  max-width:580px;
+  margin:auto;
+  display:flex;
+  border-radius:99px;
+  padding:5px;
+  z-index:10;
+  gap:2px;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+nav button{
+  flex:1;
+  min-width:0;
+  min-height:42px;
+  border:0;
+  background:transparent;
+  padding:9px 2px;
+  font-size:clamp(10.5px,2.9vw,12px);
+  margin:0;
+  border-radius:99px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  transition:background .18s ease,color .18s ease;
+}
+nav button:hover:not(.on){background:rgba(255,255,255,.07)}
+nav .on{
+  background:rgba(255,255,255,.18);
+  color:#7dd3fc;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.26);
+}
+.item{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  padding:11px 0;
+  border-top:1px solid rgba(255,255,255,.07);
+}
+.item button:first-child{min-width:40px;padding:8px 0;flex-shrink:0}
+.item span{flex:1;min-width:0;overflow-wrap:anywhere;transition:opacity .15s ease}
+.done span{text-decoration:line-through;opacity:.45}
+.done button:first-child{background:rgba(14,165,233,.28);border-color:rgba(125,211,252,.5);color:#7dd3fc}
+small{color:#b4c6e0;display:block;font-size:12.5px}
+.empty{color:#9fb4d1;font-size:13.5px;padding:6px 0 10px}
+.msg{
+  white-space:pre-wrap;
+  padding:12px 15px;
+  border-radius:20px;
+  background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.11);
+  margin-bottom:10px;
+  overflow-wrap:anywhere;
+}
+.me{
+  background:linear-gradient(135deg,rgba(14,165,233,.3),rgba(8,145,178,.22));
+  border-color:rgba(125,211,252,.28);
+  margin-left:clamp(16px,7vw,40px);
+}
+.big{font-size:clamp(48px,15vw,64px);font-weight:300;text-align:center;letter-spacing:-.04em;margin:8px 0 12px}
+.status{min-height:22px;color:#7dd3fc;margin:0 0 14px;font-size:14px}
+.modal-backdrop{
+  position:fixed;
+  inset:0;
+  background:rgba(0,4,10,.76);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+  z-index:100;
+}
+.modal{max-width:360px;width:100%;margin:0}
+.task-open{cursor:pointer;border-radius:12px;padding:4px 6px;margin:-4px -6px;transition:background .15s ease;}
+.task-open:hover{background:rgba(255,255,255,.06);}
+.task-timer-presets{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0 12px;}
+.task-timer-presets button{margin:0;padding:7px 12px;min-height:36px;font-size:13px;}
+.task-timer-presets .on{background:rgba(14,165,233,.28);border-color:rgba(125,211,252,.5);color:#7dd3fc;}
+.modal-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px;}
+.modal-actions button{margin:0;}
+@media (max-width:420px){
+  .item{flex-wrap:wrap}
+  .item > button:last-child{margin-left:auto}
+}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav" hidden></nav>
+
+<script>
+const app = document.getElementById('app');
+const nav = document.getElementById('nav');
+
+if (typeof pdfjsLib !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+const MAX_STREAK_SAVES = 3;
+
+const today = (off = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() - off);
+  return d.toDateString();
+};
+
+const clampSaves = n => {
+  const num = Number(n);
+  if (!Number.isFinite(num)) return 0;
+  return Math.max(0, Math.min(MAX_STREAK_SAVES, Math.floor(num)));
+};
+
+const defaultState = () => ({
+  p: null,
+  tasks: [],
+  habits: [],
+  goals: [],
+  chat: [],
+  journal: [],
+  day: today(),
+  off: [],
+  school: '',
+  auto: false,
+  built: '',
+  streakSaves: 0,
+  savedDays: [],
+  lastSaveEarned: ''
+});
+
+let S = defaultState();
+try {
+  const saved = JSON.parse(localStorage.getItem('riseos') || 'null');
+  if (saved && typeof saved === 'object') {
+    S = { ...defaultState(), ...saved };
+    S.streakSaves = clampSaves(S.streakSaves);
+    S.savedDays = Array.isArray(S.savedDays) ? S.savedDays : [];
+    if (S.day !== today()) {
+      S.day = today();
+    }
+  }
+} catch (e) {}
+
+let ideas = [];
+let goalIdeas = [];
+let tab = 'Today';
+let busy = false;
+let note = '';
+let end = 0;
+let confirmReset = false;
+let lastNavTab = null;
+
+let activeTask = null;
+let taskTimerStarted = false;
+let taskTimerRunning = false;
+let taskTimerMode = 0;
+let taskTimerElapsedMs = 0;
+let taskTimerStartTs = 0;
+let taskTimerEndTs = 0;
+let taskTimerRemainingMs = 0;
+
+function getTaskDurationMinutes(task) {
+  if (!task) return 0;
+  // 1. Check if the task title itself contains a time range like "2:10-3:30" or "2:10 to 3:30"
+  const rangeMatch = String(task.title || '').match(/(\d{1,2}:\d{2}\s*(?:am|pm)?)\s*(?:-|to|–|—)\s*(\d{1,2}:\d{2}\s*(?:am|pm)?)/i);
+  if (rangeMatch) {
+    let start = parseTimeToMin(rangeMatch[1], -1);
+    let endMin = parseTimeToMin(rangeMatch[2], -1);
+    if (start >= 0 && endMin >= 0) {
+      if (endMin <= start) endMin += 720; // handle 12h wrap like 11:00 to 1:00
+      return endMin - start;
+    }
+  }
+  // 2. Otherwise, compute duration until the next scheduled task on Today's list
+  if (task.time && /^\d{2}:\d{2}$/.test(task.time)) {
+    const startMin = parseTimeToMin(task.time, -1);
+    const idx = S.tasks.indexOf(task);
+    if (startMin >= 0 && idx !== -1) {
+      for (let i = idx + 1; i < S.tasks.length; i++) {
+        const nextT = S.tasks[i];
+        if (nextT && nextT.time && /^\d{2}:\d{2}$/.test(nextT.time)) {
+          const nextMin = parseTimeToMin(nextT.time, -1);
+          if (nextMin > startMin && nextMin - startMin <= 480) {
+            return nextMin - startMin;
+          }
+        }
+      }
+    }
+  }
+  return 0;
+}
+
+function openTaskModal(task) {
+  activeTask = task;
+  taskTimerStarted = false;
+  taskTimerRunning = false;
+  const durMin = getTaskDurationMinutes(task);
+  taskTimerMode = durMin > 0 ? durMin : 0;
+  taskTimerElapsedMs = 0;
+  taskTimerStartTs = 0;
+  taskTimerEndTs = 0;
+  taskTimerRemainingMs = durMin > 0 ? durMin * 60000 : 0;
+  render(false);
+}
+
+function closeTaskModal() {
+  activeTask = null;
+  taskTimerStarted = false;
+  taskTimerRunning = false;
+  render(false);
+}
+
+function startTaskTimer() {
+  taskTimerStarted = true;
+  taskTimerRunning = true;
+  if (taskTimerMode === 0) {
+    taskTimerStartTs = Date.now() - taskTimerElapsedMs;
+  } else {
+    const base = taskTimerRemainingMs > 0 ? taskTimerRemainingMs : taskTimerMode * 60000;
+    taskTimerRemainingMs = base;
+    taskTimerEndTs = Date.now() + base;
+  }
+  render(false);
+  tick();
+}
+
+function togglePauseTaskTimer() {
+  if (!taskTimerStarted) return startTaskTimer();
+  if (taskTimerRunning) {
+    taskTimerRunning = false;
+    if (taskTimerMode === 0) {
+      taskTimerElapsedMs = Date.now() - taskTimerStartTs;
+    } else {
+      taskTimerRemainingMs = Math.max(0, taskTimerEndTs - Date.now());
+    }
+  } else {
+    taskTimerRunning = true;
+    if (taskTimerMode === 0) {
+      taskTimerStartTs = Date.now() - taskTimerElapsedMs;
+    } else {
+      taskTimerEndTs = Date.now() + taskTimerRemainingMs;
+    }
+  }
+  render(false);
+  tick();
+}
+
+function setTaskTimerMode(mins) {
+  taskTimerMode = mins;
+  taskTimerRunning = false;
+  taskTimerElapsedMs = 0;
+  taskTimerRemainingMs = mins > 0 ? mins * 60000 : 0;
+  if (taskTimerStarted) {
+    startTaskTimer();
+  } else {
+    render(false);
+    tick();
+  }
+}
+
+function completeActiveTask() {
+  if (activeTask) {
+    activeTask.done = true;
+    note = `Completed: ${activeTask.title}`;
+    save();
+  }
+  closeTaskModal();
+}
+
+const fmtClock = sec => {
+  const s = Math.max(0, Math.floor(sec));
+  const hrs = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const rem = s % 60;
+  return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(rem)}` : `${pad(mins)}:${pad(rem)}`;
+};
+
+const save = () => {
+  try {
+    localStorage.setItem('riseos', JSON.stringify(S));
+  } catch (e) {}
+};
+
+function h(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+}
+
+const card = (title, ...k) => h('section', { className: 'glass' }, h('h2', { textContent: title }), ...k);
+const btn = (text, fn, cls = '') => h('button', { textContent: text, onclick: fn, className: cls, disabled: busy && cls === 'go' });
+const field = (ph, tag = 'input', val = '') => h(tag, { placeholder: ph, value: val, ariaLabel: ph });
+const pad = n => String(n).padStart(2, '0');
+const iso = () => {
+  const d = new Date();
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+};
+const clockNow = () => pad(new Date().getHours()) + ':' + pad(new Date().getMinutes());
+const nice = t => /^\d\d:\d\d$/.test(t) ? ((+t.slice(0, 2) % 12) || 12) + t.slice(2) + (+t.slice(0, 2) < 12 ? ' AM' : ' PM') : t;
+
+const minToHHMM = m => {
+  const wrapped = ((m % 1440) + 1440) % 1440;
+  return pad(Math.floor(wrapped / 60)) + ':' + pad(wrapped % 60);
+};
+
+const parseTimeToMin = (str, fallback) => {
+  const s = String(str || '').trim();
+  const m = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$/i);
+  if (!m) return fallback;
+  let hr = +m[1];
+  const min = +(m[2] || 0);
+  const ap = (m[3] || '').toLowerCase();
+  if (ap === 'pm' && hr < 12) hr += 12;
+  if (ap === 'am' && hr === 12) hr = 0;
+  return hr * 60 + min;
+};
+
+const parseList = raw => String(raw || '')
+  .split(/,|\band\b|&|\n|;|\//i)
+  .map(s => s.trim().replace(/[.!?]+$/, ''))
+  .filter(Boolean);
+
+function schoolToday() {
+  const o = S.off.find(o => iso() >= o.date && iso() <= (o.end || o.date));
+  if (o) return 'No school today: ' + o.label;
+  if (new Date().getDay() % 6 === 0) return 'No school today: weekend';
+  return (S.off.length ? 'School day' : 'Weekday, no school calendar uploaded') + (S.school ? ', school hours ' + S.school : '');
+}
+
+const isSchoolDay = () => !schoolToday().startsWith('No school');
+
+const context = () =>
+  `You are a warm, practical self-improvement coach. Always write times in 12-hour AM/PM form in text. ` +
+  `${schoolToday()}. ` +
+  `User profile: ${JSON.stringify(S.p)}. Goals: ${JSON.stringify(S.goals)}. ` +
+  `Habits: ${JSON.stringify(S.habits.map(x => x.name))}. Today's tasks: ${JSON.stringify(S.tasks)}. ` +
+  `Now: ${new Date().toLocaleString()}.`;
+
+const GEMINI_API_KEY = '';
+const getApiKey = () => GEMINI_API_KEY;
+
+async function sample(input) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+  const contents = Array.isArray(input)
+    ? input.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content) }] }))
+    : [{ role: 'user', parts: [{ text: String(input) }] }];
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contents })
+  });
+  if (!res.ok) throw 'The AI didn’t answer. Please try again.';
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  return { text };
+}
+
+sample.json = async function (prompt, opts = {}) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+  const parts = [{ text: prompt }];
+  if (opts.images && opts.images.length) {
+    for (const file of opts.images) {
+      const b64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+      parts.push({ inlineData: { mimeType: file.type || 'image/png', data: b64 } });
+    }
+  }
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts }],
+      generationConfig: { responseMimeType: 'application/json' }
+    })
+  });
+  if (!res.ok) throw 'The AI didn’t answer. Please try again.';
+  const data = await res.json();
+  const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+  const cleaned = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch (err) {
+    const start = cleaned.indexOf('[');
+    const stop = cleaned.lastIndexOf(']');
+    if (start !== -1 && stop > start) {
+      return JSON.parse(cleaned.slice(start, stop + 1));
+    }
+    throw 'The AI returned an unreadable schedule. Please try again.';
+  }
+};
+
+/* Parse user hobbies into clean labels for breaks */
+function getHobbiesList() {
+  const raw = (S.p?.hobbies || '').trim();
+  if (!raw) return [];
+  return raw
+    .split(/,|\band\b|&|\n|\//i)
+    .map(s => s.trim().replace(/[.!?]+$/, ''))
+    .filter(Boolean);
+}
+
+/* Parse what the user wants to achieve from their profile goals */
+function getProfileGoalsList() {
+  const raw = (S.p?.goals || '').trim();
+  if (!raw) return [];
+  return raw
+    .split(/,|\n|;|\band\b/i)
+    .map(s => s.trim().replace(/[.!?]+$/, ''))
+    .filter(s => s.length > 2)
+    .map(s => s.charAt(0).toUpperCase() + s.slice(1));
+}
+
+/* Smart local schedule builder: Goal-driven focus blocks with hobby breaks */
+function buildLocalSchedule(brainDump = '') {
+  const nowDate = new Date();
+  let curMin = nowDate.getHours() * 60 + nowDate.getMinutes();
+  curMin = Math.ceil(curMin / 15) * 15;
+
+  let bedMin = 22 * 60 + 30;
+  const hrsStr = S.p?.hours || '';
+  const bedMatch = hrsStr.match(/(?:to|and|-|bed|sleep)\s*(\d{1,2}(?::\d{2})?\s*(?:am|pm)?)/i);
+  if (bedMatch) {
+    const parsedBed = parseTimeToMin(bedMatch[1], bedMin);
+    if (parsedBed >= 18 * 60 || parsedBed <= 2 * 60) {
+      bedMin = parsedBed < 6 * 60 ? 23 * 60 + 30 : parsedBed;
+    }
+  }
+
+  if (curMin >= bedMin - 20) {
+    return [
+      { title: 'Wrap up today', time: minToHHMM(curMin), done: false },
+      { title: 'Wind down & stretch', time: minToHHMM(curMin + 15), done: false },
+      { title: 'Sleep prep', time: minToHHMM(curMin + 30), done: false }
+    ];
+  }
+
+  const hobbies = getHobbiesList();
+  const profileGoals = getProfileGoalsList();
+  const dumpTasks = brainDump
+    .split(/,|\n|;/)
+    .map(s => s.trim())
+    .filter(s => s.length > 2)
+    .slice(0, 4);
+
+  const openGoals = (S.goals || []).filter(g => !g.done).slice(0, 4).map(g => g.name);
+
+  const workPool = [];
+  dumpTasks.forEach(t => workPool.push(t));
+  openGoals.forEach(g => workPool.push(`Goal: ${g}`));
+  profileGoals.forEach(g => workPool.push(g));
+
+  const existing = S.tasks
+    .filter(t => !t.done && !/^(breakfast|lunch|dinner|break:|short break|recharge break|wind down|sleep prep|evening wind down)/i.test(t.title))
+    .slice(0, 3)
+    .map(t => t.title);
+  existing.forEach(e => {
+    if (!workPool.includes(e)) workPool.unshift(e);
+  });
+
+  if (!workPool.length) {
+    workPool.push('Deep focus session', 'Work on top priority', 'Progress check');
+  }
+
+  const blocks = [];
+  const add = (title, mins) => {
+    if (curMin >= bedMin || blocks.length >= 10) return;
+    blocks.push({ title: title.slice(0, 46), time: minToHHMM(curMin), done: false });
+    curMin += mins;
+  };
+
+  let hadBreakfast = curMin > 10 * 60 + 30;
+  let hadLunch = curMin > 14 * 60 + 30;
+  let hadDinner = curMin > 20 * 60;
+  let poolIdx = 0;
+  let hobbyIdx = 0;
+
+  if (isSchoolDay() && S.school) {
+    const parts = S.school.split(/to|-/i);
+    const schoolEnd = parts[1] ? parseTimeToMin(parts[1], 15 * 60) : 15 * 60;
+    const schoolStart = parts[0] ? parseTimeToMin(parts[0], 8 * 60 + 30) : 8 * 60 + 30;
+    if (curMin < schoolEnd) {
+      if (curMin < schoolStart && !hadBreakfast) {
+        add('Breakfast', 30);
+        hadBreakfast = true;
+      }
+      const startSchool = Math.max(curMin, schoolStart);
+      if (startSchool < schoolEnd) {
+        blocks.push({ title: 'School', time: minToHHMM(startSchool), done: false });
+        curMin = schoolEnd + 15;
+        hadLunch = true;
+        const firstBreak = hobbies.length ? `Break: ${hobbies[hobbyIdx++ % hobbies.length].toLowerCase()}` : 'Recharge break';
+        add(firstBreak, 20);
+      }
+    }
+  }
+
+  while (curMin < bedMin - 30 && blocks.length < 9) {
+    if (!hadBreakfast && curMin >= 6 * 60 && curMin <= 10 * 60 + 30) {
+      add('Breakfast', 30);
+      hadBreakfast = true;
+      continue;
+    }
+    if (!hadLunch && curMin >= 11 * 60 + 30 && curMin <= 14 * 60 + 15) {
+      add('Lunch', 40);
+      hadLunch = true;
+      continue;
+    }
+    if (!hadDinner && curMin >= 17 * 60 + 45 && curMin <= 20 * 60) {
+      add('Dinner', 45);
+      hadDinner = true;
+      continue;
+    }
+
+    const nextGoalTitle = workPool[poolIdx % workPool.length];
+    poolIdx++;
+    const duration = (curMin + 55 <= bedMin - 25) ? 50 : 35;
+    add(nextGoalTitle, duration);
+
+    if (curMin + 25 < bedMin - 25 && blocks.length < 8) {
+      const breakLabel = hobbies.length
+        ? `Break: ${hobbies[hobbyIdx++ % hobbies.length].toLowerCase()}`
+        : (poolIdx % 2 === 0 ? 'Recharge break' : 'Short break');
+      add(breakLabel, 20);
+    }
+  }
+
+  if (blocks.length < 10) {
+    blocks.push({
+      title: 'Evening wind down',
+      time: minToHHMM(Math.max(curMin, bedMin - 30)),
+      done: false
+    });
+  }
+
+  return blocks;
+}
+
+async function ai(fn) {
+  if (busy) return;
+  busy = true;
+  note = 'Thinking…';
+  render(false);
+  try {
+    const msg = await fn();
+    note = typeof msg === 'string' ? msg : '';
+  } catch (e) {
+    note = typeof e === 'string' && e !== 'NO_KEY' ? e : 'The AI didn’t answer. Please try again.';
+  }
+  busy = false;
+  save();
+  render(false);
+}
+
+function build(text) {
+  const to24h = val => {
+    const s = String(val || '').trim();
+    if (!s) return '';
+    const m24 = s.match(/^(\d{1,2}):(\d{2})$/);
+    if (m24) return pad(+m24[1]) + ':' + m24[2];
+    const m12 = s.match(/^(\d{1,2})(?::(\d{2}))?\s*(am|pm)$/i);
+    if (m12) {
+      let hr = +m12[1] % 12;
+      if (m12[3].toLowerCase() === 'pm') hr += 12;
+      return pad(hr) + ':' + (m12[2] || '00');
+    }
+    return '';
+  };
+
+  ai(async () => {
+    if (!GEMINI_API_KEY) {
+      S.tasks = buildLocalSchedule(text);
+      S.built = today();
+      note = `Built ${S.tasks.length} goal-focused blocks with hobby breaks.`;
+      return;
+    }
+
+    try {
+      const now = clockNow();
+      const r = await sample.json(
+        context() +
+          ` Plan the FULL rest of today from the current time (${now}) through bedtime.` +
+          ` Never schedule anything earlier than ${now}.` +
+          ` Create a realistic, balanced sequence of 6 to 10 blocks covering meals (as appropriate),` +
+          ` school if it is a school day and not over, and evening wind-down.` +
+          ` IMPORTANT: Main focus blocks MUST be based on what the user wants to achieve: their profile goals (${S.p?.goals || 'none listed'}),` +
+          ` their active Goals list, and any brain-dump tasks.` +
+          ` Breaks between focus blocks should explicitly let the user do their hobbies (${S.p?.hobbies || 'none listed'}), formatted like "Break: [hobby]".` +
+          ` Keep existing unfinished tasks. Request: ${text || 'none, decide for me from my goals'}.` +
+          ` Reply only with a JSON array of {"title":string,"time":"HH:MM" 24-hour,"done":boolean}.`
+      );
+      const arr = Array.isArray(r) ? r : (r?.schedule || r?.tasks || r?.blocks || r?.items || []);
+      const parsed = arr
+        .map(t => ({
+          title: String(t?.title || t?.task || t?.name || '').trim(),
+          time: to24h(t?.time || t?.start || ''),
+          done: !!t?.done
+        }))
+        .filter(t => t.title);
+      const upcoming = parsed.filter(t => t.done || !t.time || t.time >= now);
+
+      if (upcoming.length < 4) {
+        S.tasks = buildLocalSchedule(text);
+        note = `Built ${S.tasks.length} goal-focused blocks with hobby breaks.`;
+      } else {
+        S.tasks = upcoming;
+        note = `AI built ${upcoming.length} goal-focused blocks with hobby breaks.`;
+      }
+      S.built = today();
+    } catch (err) {
+      S.tasks = buildLocalSchedule(text);
+      S.built = today();
+      note = `Built ${S.tasks.length} goal-focused blocks with hobby breaks (smart planner).`;
+    }
+  });
+}
+
+async function readCalendar(f) {
+  ai(async () => {
+    const ask = `Find every date with no school (holidays, breaks, teacher workdays) in this school calendar. Today is ${iso()}; use it to infer the school year. Reply only with a JSON array of {"date":"YYYY-MM-DD","end":"YYYY-MM-DD","label":string}.`;
+    let r;
+    if (f.type.startsWith('image/')) {
+      r = await sample.json(ask, { images: [f] });
+    } else {
+      let text = '';
+      if (/\.pdf$/i.test(f.name)) {
+        const doc = await pdfjsLib.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false }).promise;
+        for (let n = 1; n <= doc.numPages; n++) {
+          text += (await (await doc.getPage(n)).getTextContent()).items.map(i => i.str).join(' ') + '\n';
+        }
+      } else {
+        text = await f.text();
+      }
+      if (!text.trim()) throw 'I couldn’t read text in that file. Try a screenshot of the calendar.';
+      r = await sample.json(ask + '\n\n' + text.slice(0, 60000));
+    }
+    const found = (Array.isArray(r) ? r : [])
+      .filter(o => /^\d{4}-\d\d-\d\d$/.test(o.date))
+      .map(o => ({ date: o.date, end: String(o.end || o.date), label: String(o.label || 'No school') }));
+    if (!found.length) throw 'I didn’t find any days off. Try a clearer screenshot.';
+    S.off = found;
+    return `Added ${found.length} days off.`;
+  });
+}
+
+const row = (label, sub, done, toggle, list, item, onOpen = null) => {
+  const textSpan = h('span', { textContent: label }, h('small', { textContent: sub }));
+  if (onOpen) {
+    textSpan.className = 'task-open';
+    textSpan.setAttribute('role', 'button');
+    textSpan.setAttribute('tabindex', '0');
+    textSpan.setAttribute('aria-label', 'Open ' + label);
+    textSpan.onclick = () => onOpen(item);
+    textSpan.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        onOpen(item);
+      }
+    };
+  }
+  return h(
+    'div',
+    { className: 'item' + (done ? ' done' : '') },
+    h('button', {
+      textContent: done ? '✓' : '○',
+      ariaLabel: 'Toggle ' + label,
+      onclick: () => { toggle(); save(); render(false); }
+    }),
+    textSpan,
+    btn('✕', () => { list.splice(list.indexOf(item), 1); save(); render(false); })
+  );
+};
+
+function adder(ph, fn) {
+  const i = field(ph);
+  const go = () => {
+    if (i.value.trim()) {
+      fn(i.value.trim());
+      save();
+      render(false);
+    }
+  };
+  i.onkeydown = e => e.key === 'Enter' && go();
+  return h('div', {}, i, btn('Add', go));
+}
+
+/* --- Streaks & Streak Saves (max 3) --- */
+function streak(days = [], saved = []) {
+  const active = new Set([...(Array.isArray(days) ? days : []), ...(Array.isArray(saved) ? saved : [])]);
+  let n = 0;
+  let o = active.has(today()) ? 0 : 1;
+  while (active.has(today(o++))) n++;
+  return n;
+}
+
+function missedYesterday(habit) {
+  const days = Array.isArray(habit.days) ? habit.days : [];
+  const saved = Array.isArray(habit.saved) ? habit.saved : [];
+  const y = today(1);
+  if (days.includes(y) || saved.includes(y)) return false;
+  return days.includes(today(2)) || saved.includes(today(2));
+}
+
+function useStreakSave(habit) {
+  if (S.streakSaves <= 0) {
+    note = 'No streak saves left. Complete all habits in a day to earn one (max 3).';
+    render(false);
+    return;
+  }
+  const y = today(1);
+  habit.saved = Array.isArray(habit.saved) ? habit.saved : [];
+  if (habit.saved.includes(y) || habit.days.includes(y)) return;
+  habit.saved.push(y);
+  if (!S.savedDays.includes(y)) S.savedDays.push(y);
+  S.streakSaves = clampSaves(S.streakSaves - 1);
+  note = `Used a Streak Save on "${habit.name}"! ${S.streakSaves}/${MAX_STREAK_SAVES} left.`;
+  save();
+  render(false);
+}
+
+function checkEarnStreakSave() {
+  if (!S.habits.length) return;
+  const allDone = S.habits.every(x => x.days.includes(today()));
+  if (allDone && S.lastSaveEarned !== today() && S.streakSaves < MAX_STREAK_SAVES) {
+    S.streakSaves = clampSaves(S.streakSaves + 1);
+    S.lastSaveEarned = today();
+    note = `All habits done! Earned +1 Streak Save (${S.streakSaves}/${MAX_STREAK_SAVES}).`;
+    save();
+  }
+}
+
+function shieldsRow() {
+  return h(
+    'div',
+    { className: 'shields', ariaLabel: `${S.streakSaves} of ${MAX_STREAK_SAVES} streak saves remaining` },
+    ...Array.from({ length: MAX_STREAK_SAVES }, (_, i) =>
+      h('span', {
+        className: 'shield' + (i < S.streakSaves ? '' : ' empty'),
+        textContent: '🛡️',
+        title: i < S.streakSaves ? 'Streak Save ready' : 'Empty slot'
+      })
+    ),
+    h('small', { textContent: `${S.streakSaves}/${MAX_STREAK_SAVES} saves`, style: 'margin-left:6px' })
+  );
+}
+
+function streaksSummaryCard() {
+  const bestStreak = S.habits.reduce((m, x) => Math.max(m, streak(x.days, x.saved)), 0);
+  const doneHabits = S.habits.filter(x => x.days.includes(today())).length;
+  const doneTasks = S.tasks.filter(t => t.done).length;
+  const atRisk = S.habits.filter(missedYesterday);
+  return card(
+    'Streaks & Saves',
+    h(
+      'div',
+      { className: 'streak-meta' },
+      h(
+        'div',
+        {},
+        h('div', { className: 'streak-big', textContent: `🔥 ${bestStreak} day${bestStreak === 1 ? '' : 's'}` }),
+        h('small', { textContent: `${doneTasks}/${S.tasks.length} tasks · ${doneHabits}/${S.habits.length} habits done today` })
+      ),
+      shieldsRow()
+    ),
+    ...(atRisk.length
+      ? [h('small', { className: 'at-risk', textContent: `${atRisk.length} habit streak${atRisk.length === 1 ? '' : 's'} at risk from yesterday — open Habits to save.` })]
+      : [h('small', { textContent: 'Complete all daily habits to earn +1 Streak Save (max 3).' })])
+  );
+}
+
+function onboard() {
+  const p = S.p || {};
+  const f = {
+    name: field('Your name', 'input', p.name || ''),
+    hobbies: field('Hobbies you enjoy (e.g. coding, gym, drawing)', 'input', p.hobbies || ''),
+    goals: field('What do you want to improve or achieve?', 'textarea', p.goals || ''),
+    struggle: field('What usually gets in your way?', 'input', p.struggle || ''),
+    hours: field('When do you wake up and go to bed? (e.g. 7:30am to 10:30pm)', 'input', p.hours || ''),
+    extra: field('Anything else I need to know about you?', 'textarea', p.extra || '')
+  };
+  app.replaceChildren(
+    h('h1', { textContent: 'Welcome to Rise OS' }),
+    card(
+      'Tell me about you',
+      ...Object.values(f),
+      btn('Start', () => {
+        if (!f.name.value.trim()) return f.name.focus();
+        S.p = {};
+        for (const k in f) S.p[k] = f[k].value.trim();
+        save();
+        tab = 'Today';
+        render(true);
+      }, 'go')
+    )
+  );
+}
+
+const views = {
+  Today() {
+    const d = field('Brain dump: what’s on your plate?', 'textarea');
+    const done = S.tasks.filter(t => t.done).length;
+    const have = field('What do you have going on right now?');
+    return [
+      streaksSummaryCard(),
+      card('Plan my day', h('small', { textContent: schoolToday() }), d, btn('Build my schedule', () => build(d.value), 'go')),
+      card(
+        'I’m stuck',
+        have,
+        btn('What could I do next?', () => {
+          const v = have.value.trim();
+          ai(async () => {
+            if (getApiKey()) {
+              try {
+                const r = await sample.json(
+                  context() + ` It is ${clockNow()}. I am stuck. What I have right now: ${v || 'not sure'}. Suggest 3 short, broad things I could do next. Reply only with a JSON array of strings.`
+                );
+                ideas = (Array.isArray(r) ? r : []).map(String);
+                if (ideas.length) return '';
+              } catch (e) {}
+            }
+            const hobbies = parseList(S.p?.hobbies);
+            const firstGoal = S.goals.find(g => !g.done)?.name;
+            ideas = [
+              v ? `Spend 10 minutes starting: ${v}` : (hobbies[0] ? `Do 15 minutes of ${hobbies[0]}` : 'Tidy your workspace for 5 minutes'),
+              firstGoal ? `Take one tiny step on: ${firstGoal}` : 'Drink water and stretch for 3 minutes',
+              hobbies[1] ? `Unwind briefly with ${hobbies[1]}` : 'Write down the 1 thing that matters most today'
+            ];
+            return 'Here are 3 quick ideas to get moving.';
+          });
+        }, 'go'),
+        ...ideas.map(x => h(
+          'div',
+          { className: 'item' },
+          h('span', { textContent: x }),
+          btn('Add', () => { S.tasks.push({ title: x, time: '', done: false }); ideas = []; save(); render(false); })
+        ))
+      ),
+      card(
+        `Tasks, ${done} of ${S.tasks.length} done`,
+        ...(S.tasks.length ? S.tasks.map(t => row(t.title, nice(t.time), t.done, () => t.done = !t.done, S.tasks, t, openTaskModal)) : [h('div', { className: 'empty', textContent: 'No tasks yet. Tap "Build my schedule" above to generate a goal-based plan with hobby breaks.' })]),
+        adder('Add a task', v => S.tasks.push({ title: v, time: '', done: false }))
+      )
+    ];
+  },
+
+  Habits() {
+    return [
+      card(
+        'Streak Saves',
+        shieldsRow(),
+        h('small', { textContent: 'You start with 0 saves and can hold up to 3. Complete all habits in a day to earn +1 save, then use it to protect any streak missed yesterday.' })
+      ),
+      card(
+        'Daily habits',
+        ...(S.habits.length ? S.habits.map(x => {
+          const count = streak(x.days, x.saved);
+          const atRisk = missedYesterday(x);
+          const usedYesterday = Array.isArray(x.saved) && x.saved.includes(today(1));
+          const sub = usedYesterday
+            ? `🔥 ${count} day streak · 🛡️ Saved yesterday`
+            : atRisk
+              ? `⚠️ At risk · Missed yesterday`
+              : `🔥 ${count} day streak`;
+          const toggle = () => {
+            const i = x.days.indexOf(today());
+            i < 0 ? x.days.push(today()) : x.days.splice(i, 1);
+            checkEarnStreakSave();
+          };
+          const itemEl = row(x.name, sub, x.days.includes(today()), toggle, S.habits, x);
+          if (atRisk) {
+            itemEl.insertBefore(
+              btn('Save 🛡️', () => useStreakSave(x), 'save-btn'),
+              itemEl.lastChild
+            );
+          }
+          return itemEl;
+        }) : [h('div', { className: 'empty', textContent: 'No habits yet. Add one below or tap "Suggest habits for me".' })]),
+        adder('New habit, like “Read 10 pages”', v => S.habits.push({ name: v, days: [], saved: [] }))
+      ),
+      btn('Suggest habits for me', () => ai(async () => {
+        if (getApiKey()) {
+          try {
+            const r = await sample.json(context() + ' Suggest 3 new tiny daily habits. Reply only with a JSON array of strings.');
+            if (Array.isArray(r) && r.length) {
+              r.forEach(n => S.habits.push({ name: String(n), days: [], saved: [] }));
+              return 'Added 3 AI habit ideas.';
+            }
+          } catch (e) {}
+        }
+        const hobbies = parseList(S.p?.hobbies);
+        const picks = [
+          hobbies[0] ? `15 min of ${hobbies[0]}` : '10 min focus sprint',
+          'Drink a glass of water right after waking up',
+          'Write 1 win in your journal before bed'
+        ];
+        picks.forEach(n => {
+          if (!S.habits.some(h => h.name.toLowerCase() === n.toLowerCase())) {
+            S.habits.push({ name: n, days: [], saved: [] });
+          }
+        });
+        return 'Added 3 personalized starter habits.';
+      }), 'go')
+    ];
+  },
+
+  Goals() {
+    const focus = field('Optional: area to focus on (e.g. coding, health, school)');
+    return [
+      card(
+        'AI goal ideas',
+        h('small', { textContent: 'Get personalized goals based on your profile, hobbies, habits, and journal.' }),
+        focus,
+        btn('Suggest goals for me', () => ai(async () => {
+          if (getApiKey()) {
+            try {
+              const r = await sample.json(
+                context() +
+                  ` Recent journal: ${JSON.stringify(S.journal.slice(0, 5))}.` +
+                  ` Focus request: ${focus.value.trim() || 'none, choose what fits me best'}.` +
+                  ` Suggest 3 specific, achievable, personalized goals that do not duplicate existing goals.` +
+                  ` Reply only with a JSON array of {"title":string,"why":string,"steps":string} where steps is 3-4 short numbered steps as plain text.`
+              );
+              if (Array.isArray(r) && r.length) {
+                goalIdeas = r.map(g => ({
+                  title: String(g?.title || ''),
+                  why: String(g?.why || ''),
+                  steps: String(g?.steps || '')
+                })).filter(g => g.title);
+                return '';
+              }
+            } catch (e) {}
+          }
+          const hobbies = parseList(S.p?.hobbies);
+          const area = focus.value.trim();
+          goalIdeas = [
+            {
+              title: area ? `Build a 2-week ${area} streak` : (hobbies[0] ? `Level up in ${hobbies[0]}` : 'Build a consistent daily routine'),
+              why: 'Small consistent sessions beat cramming.',
+              steps: '1. Pick a 25-min daily slot\n2. Track it in Habits\n3. Review progress each Sunday'
+            },
+            {
+              title: hobbies[1] ? `Finish a mini project in ${hobbies[1]}` : 'Complete 3 focused deep-work blocks this week',
+              why: 'Finishing builds momentum and confidence.',
+              steps: '1. Define the smallest finish line\n2. Put it on your Today schedule\n3. Celebrate completion'
+            }
+          ];
+          return 'Generated goal ideas from your profile.';
+        }), 'go'),
+        ...goalIdeas.map(g => h(
+          'div',
+          { className: 'item' },
+          h('span', { textContent: g.title }, h('small', { textContent: g.why })),
+          btn('Add', () => {
+            S.goals.push({ name: g.title, steps: g.steps, done: false });
+            goalIdeas = goalIdeas.filter(x => x !== g);
+            save();
+            render(false);
+          }, 'go')
+        )),
+        ...(goalIdeas.length ? [btn('Dismiss', () => { goalIdeas = []; render(false); })] : [])
+      ),
+      card(
+        'My goals',
+        ...S.goals.map(g => h(
+          'div',
+          {},
+          row(g.name, g.steps || '', g.done, () => g.done = !g.done, S.goals, g),
+          btn('Break into steps', () => ai(async () => {
+            if (getApiKey()) {
+              try {
+                g.steps = (await sample(context() + ` Give 4 short numbered steps for this goal, plain text: ${g.name}`)).text;
+                return '';
+              } catch (e) {}
+            }
+            g.steps = `1. Define what "done" looks like for ${g.name}\n2. Schedule a 25-min first step today\n3. Remove distractions before starting\n4. Review and adjust tomorrow`;
+            return 'Broke goal into 4 actionable steps.';
+          }), 'go')
+        )),
+        adder('New goal', v => S.goals.push({ name: v, done: false }))
+      )
+    ];
+  },
+
+  Focus() {
+    const clock = h('div', { className: 'big', id: 'clock' });
+    const j = field('A win, a worry, or what you learned', 'textarea');
+    return [
+      card(
+        'Focus timer',
+        clock,
+        ...[5, 25, 50].map(m => btn(m + ' min', () => { end = Date.now() + m * 60000; tick(); })),
+        btn('Stop', () => { end = 0; tick(); })
+      ),
+      card(
+        'Journal',
+        j,
+        btn('Save entry', () => {
+          if (j.value.trim()) {
+            S.journal.unshift({ date: today(), text: j.value.trim() });
+            save();
+            render(false);
+          }
+        }),
+        ...S.journal.slice(0, 5).map(e => h('div', { className: 'item' }, h('span', { textContent: e.text }, h('small', { textContent: e.date }))))
+      )
+    ];
+  },
+
+  Setup() {
+    const file = h('input', { type: 'file', accept: '.pdf,.ics,.txt,.csv,image/*', ariaLabel: 'School calendar file' });
+    file.onchange = () => file.files[0] && readCalendar(file.files[0]);
+    const hours = field('School hours, like 8:30am to 3pm', 'input', S.school);
+    hours.onchange = () => { S.school = hours.value; save(); };
+    const auto = h('input', { type: 'checkbox', checked: S.auto, onchange: e => { S.auto = e.target.checked; save(); } });
+    auto.style.width = 'auto';
+    auto.style.minHeight = '20px';
+    return [
+      card(
+        'School calendar',
+        h('small', { textContent: 'Upload a PDF, screenshot or calendar file, then check the days below.' }),
+        file,
+        hours,
+        ...S.off.map(o => h(
+          'div',
+          { className: 'item' },
+          h('span', { textContent: o.label }, h('small', { textContent: o.date + (o.end !== o.date ? ' to ' + o.end : '') })),
+          btn('✕', () => { S.off.splice(S.off.indexOf(o), 1); save(); render(false); })
+        ))
+      ),
+      card('Daily schedule', h('label', {}, auto, ' Build my schedule automatically when I open the app each day')),
+      card(
+        'Data',
+        h('small', { textContent: 'Clear your profile, tasks, habits, goals, journal, chat, and imported files.' }),
+        btn('Clear all data', () => { confirmReset = true; render(false); }, 'danger')
+      )
+    ];
+  },
+
+  Coach() {
+    const i = field('Ask your coach anything');
+    const send = q => {
+      if (!q.trim() || busy) return;
+      ai(async () => {
+        if (getApiKey()) {
+          try {
+            const msgs = [...S.chat.slice(-10), { role: 'user', content: q }];
+            const first = msgs.findIndex(m => m.role === 'user');
+            const payload = msgs.slice(first);
+            payload[0] = { role: 'user', content: context() + ' Journal: ' + JSON.stringify(S.journal.slice(0, 7)) + '\n\n' + payload[0].content };
+            const r = await sample(payload);
+            S.chat.push({ role: 'user', content: q }, { role: 'assistant', content: r.text });
+            return '';
+          } catch (e) {}
+        }
+        const doneTasks = S.tasks.filter(t => t.done).length;
+        const hobbies = parseList(S.p?.hobbies);
+        const reply = q.toLowerCase().includes('stuck')
+          ? `Pick one tiny 2-minute step: open what you need for ${hobbies[0] || S.tasks.find(t => !t.done)?.title || 'your top task'}, set a 5-minute timer in Focus, and just begin.`
+          : `You've checked off ${doneTasks}/${S.tasks.length} tasks today and have ${S.habits.length} habits tracked. ${hobbies.length ? `Protect a block for ${hobbies[0]} today—` : ''}momentum comes from finishing small, realistic blocks.`;
+        S.chat.push({ role: 'user', content: q }, { role: 'assistant', content: reply });
+        return '';
+      });
+    };
+    i.onkeydown = e => e.key === 'Enter' && send(i.value);
+    return [
+      ...S.chat.map(m => h('div', { className: 'msg' + (m.role === 'user' ? ' me' : ''), textContent: m.content })),
+      card(
+        'Coach',
+        i,
+        btn('Send', () => send(i.value), 'go'),
+        btn('Review my week', () => send('Review my week: what’s working, what isn’t, and one thing to change.')),
+        btn('I’m stuck', () => send('I can’t get started. Give me a 2-minute first step.'))
+      )
+    ];
+  }
+};
+
+function tick() {
+  const c = document.getElementById('clock');
+  if (c) {
+    const s = end ? Math.max(0, Math.ceil((end - Date.now()) / 1000)) : 0;
+    c.textContent = end && !s ? 'Done!' : String(s / 60 | 0).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+  const tc = document.getElementById('task-clock');
+  if (tc && activeTask) {
+    if (taskTimerMode === 0) {
+      const ms = taskTimerRunning ? (Date.now() - taskTimerStartTs) : taskTimerElapsedMs;
+      tc.textContent = fmtClock(ms / 1000);
+    } else {
+      const ms = taskTimerRunning ? Math.max(0, taskTimerEndTs - Date.now()) : (taskTimerRemainingMs || taskTimerMode * 60000);
+      tc.textContent = taskTimerStarted && ms <= 0 ? 'Done!' : fmtClock(Math.ceil(ms / 1000));
+    }
+  }
+}
+
+function updateNav() {
+  if (lastNavTab === tab && nav.children.length) return;
+  lastNavTab = tab;
+  nav.replaceChildren(...Object.keys(views).map(k => btn(k, () => {
+    if (tab === k) return;
+    tab = k;
+    note = '';
+    render(true);
+    scrollTo(0, 0);
+  }, k === tab ? 'on' : '')));
+}
+
+function render(animate = false) {
+  nav.hidden = !S.p;
+  if (!S.p) return onboard();
+
+  if (animate) {
+    app.classList.remove('view-anim');
+    void app.offsetWidth;
+    app.classList.add('view-anim');
+  }
+
+  const modal = confirmReset
+    ? [h(
+        'div',
+        { className: 'modal-backdrop', onclick: e => { if (e.target === e.currentTarget) { confirmReset = false; render(false); } } },
+        h(
+          'section',
+          { className: 'glass modal' },
+          h('h2', { textContent: 'Clear all data?' }),
+          h('small', { textContent: 'This removes everything saved in Rise OS and starts onboarding fresh.' }),
+          h(
+            'div',
+            { style: 'margin-top:14px' },
+            btn('Cancel', () => { confirmReset = false; render(false); }),
+            btn('Yes, clear everything', () => {
+              try { localStorage.removeItem('riseos'); } catch (e) {}
+              S = defaultState();
+              ideas = [];
+              goalIdeas = [];
+              confirmReset = false;
+              note = '';
+              tab = 'Today';
+              lastNavTab = null;
+              render(true);
+            }, 'danger')
+          )
+        )
+      )]
+    : [];
+
+  const taskModal = activeTask
+    ? [h(
+        'div',
+        { className: 'modal-backdrop', onclick: e => { if (e.target === e.currentTarget) closeTaskModal(); } },
+        h(
+          'section',
+          { className: 'glass modal' },
+          h('h2', { textContent: activeTask.title }),
+          h('small', { textContent: activeTask.time ? `Scheduled for ${nice(activeTask.time)}` : 'No scheduled time' }),
+          h('div', { className: 'big', id: 'task-clock', textContent: taskTimerMode === 0 ? fmtClock(taskTimerElapsedMs / 1000) : fmtClock(taskTimerMode * 60) }),
+          h(
+            'div',
+            { className: 'task-timer-presets' },
+            ...(() => {
+              const autoDur = getTaskDurationMinutes(activeTask);
+              const presets = [
+                [0, 'Stopwatch'],
+                [5, '5m'],
+                [15, '15m'],
+                [25, '25m'],
+                [50, '50m']
+              ];
+              if (autoDur > 0 && !presets.some(([m]) => m === autoDur)) {
+                const hrs = Math.floor(autoDur / 60);
+                const mins = autoDur % 60;
+                const label = hrs > 0 ? `${hrs}h${mins ? ' ' + mins + 'm' : ''}` : `${autoDur}m`;
+                presets.unshift([autoDur, `Auto (${label})`]);
+              }
+              return presets.map(([m, label]) => btn(label, () => setTaskTimerMode(m), taskTimerMode === m ? 'on' : ''));
+            })()
+          ),
+          h(
+            'div',
+            { className: 'modal-actions' },
+            ...(!taskTimerStarted
+              ? [btn('Start', startTaskTimer, 'go')]
+              : [btn(taskTimerRunning ? 'Pause' : 'Resume', togglePauseTaskTimer, 'go')]),
+            btn('Complete Task', completeActiveTask, 'go'),
+            btn('Close', closeTaskModal)
+          )
+        )
+      )]
+    : [];
+
+  app.replaceChildren(
+    h('h1', { textContent: tab === 'Today' ? 'Hi ' + S.p.name : tab }),
+    h('p', { className: 'status', textContent: note, role: 'status' }),
+    ...views[tab](),
+    ...(tab === 'Today' ? [btn('Edit my profile', () => { const p = S.p; S.p = null; nav.hidden = true; onboard(); S.p = p; })] : []),
+    ...modal,
+    ...taskModal
+  );
+  updateNav();
+  tick();
+}
+
+// Auto-build schedule if enabled and not yet built today
+if (S.p && S.auto && S.built !== today()) {
+  S.tasks = buildLocalSchedule('');
+  S.built = today();
+  save();
+}
+
+render(true);
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
