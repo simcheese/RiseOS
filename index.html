@@ -247,27 +247,24 @@ small{color:#b4c6e0;display:block;font-size:12.5px}
 <main id="app"></main>
 <nav id="nav" hidden></nav>
 
-<script>
-const app = document.getElementById('app');
-const nav = document.getElementById('nav');
-
-if (typeof pdfjsLib !== 'undefined') {
-  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-}
-
-const MAX_STREAK_SAVES = 3;
-
-const today = (off = 0) => {
-  const d = new Date();
-  d.setDate(d.getDate() - off);
-  return d.toDateString();
-};
-
-const clampSaves = n => {
-  const num = Number(n);
-  if (!Number.isFinite(num)) return 0;
-  return Math.max(0, Math.min(MAX_STREAK_SAVES, Math.floor(num)));
-};
+const DEFAULT_SCHOOL_OFF = [
+  { date: '2026-09-07', end: '2026-09-07', label: 'Labor Day' },
+  { date: '2026-09-11', end: '2026-09-11', label: 'Erev Rosh Hashanah' },
+  { date: '2026-09-21', end: '2026-09-21', label: 'Yom Kippur' },
+  { date: '2026-09-25', end: '2026-09-25', label: 'Erev Sukkot' },
+  { date: '2026-10-02', end: '2026-10-02', label: 'Hoshana Raba' },
+  { date: '2026-10-26', end: '2026-10-26', label: 'Professional Development Day' },
+  { date: '2026-11-23', end: '2026-11-23', label: 'MS P/T Conferences' },
+  { date: '2026-11-24', end: '2026-11-24', label: 'US P/T Conferences' },
+  { date: '2026-11-25', end: '2026-11-27', label: 'Thanksgiving Break' },
+  { date: '2026-12-21', end: '2027-01-04', label: 'Winter Break / PD Day' },
+  { date: '2027-01-18', end: '2027-01-18', label: 'Martin Luther King Jr. Day' },
+  { date: '2027-02-15', end: '2027-02-19', label: 'Presidents Week' },
+  { date: '2027-03-10', end: '2027-03-10', label: 'Student Led Conferences' },
+  { date: '2027-03-23', end: '2027-03-23', label: 'Purim' },
+  { date: '2027-04-19', end: '2027-04-30', label: 'Pesach Break' },
+  { date: '2027-05-31', end: '2027-05-31', label: 'Memorial Day' }
+];
 
 const defaultState = () => ({
   p: null,
@@ -277,7 +274,7 @@ const defaultState = () => ({
   chat: [],
   journal: [],
   day: today(),
-  off: [],
+  off: [...DEFAULT_SCHOOL_OFF],
   school: '',
   auto: false,
   built: '',
@@ -292,6 +289,9 @@ try {
   const saved = JSON.parse(localStorage.getItem('riseos') || 'null');
   if (saved && typeof saved === 'object') {
     S = { ...defaultState(), ...saved };
+    if (!Array.isArray(S.off) || !S.off.length) {
+      S.off = [...DEFAULT_SCHOOL_OFF];
+    }
     S.streakSaves = clampSaves(S.streakSaves);
     S.savedDays = Array.isArray(S.savedDays) ? S.savedDays : [];
     if (S.day !== today()) {
