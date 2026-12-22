@@ -283,7 +283,8 @@ const defaultState = () => ({
   built: '',
   streakSaves: 0,
   savedDays: [],
-  lastSaveEarned: ''
+  lastSaveEarned: '',
+  apiKey: ''
 });
 
 let S = defaultState();
@@ -495,10 +496,12 @@ const context = () =>
   `Now: ${new Date().toLocaleString()}.`;
 
 const GEMINI_API_KEY = '';
-const getApiKey = () => GEMINI_API_KEY;
+const getApiKey = () => (S.apiKey || GEMINI_API_KEY || '').trim();
 
 async function sample(input) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+  const key = getApiKey();
+  if (!key) throw 'NO_KEY';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
   const contents = Array.isArray(input)
     ? input.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content) }] }))
     : [{ role: 'user', parts: [{ text: String(input) }] }];
@@ -514,7 +517,9 @@ async function sample(input) {
 }
 
 sample.json = async function (prompt, opts = {}) {
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`;
+  const key = getApiKey();
+  if (!key) throw 'NO_KEY';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${key}`;
   const parts = [{ text: prompt }];
   if (opts.images && opts.images.length) {
     for (const file of opts.images) {
@@ -572,7 +577,7 @@ function getProfileGoalsList() {
     .map(s => s.charAt(0).toUpperCase() + s.slice(1));
 }
 
-/* Smart local schedule builder: Goal-driven focus blocks with hobby breaks */
+/* Smart local schedule builder: Goal-driven focus blocks with hobby + healthy breaks */
 function buildLocalSchedule(brainDump = '') {
   const nowDate = new Date();
   let curMin = nowDate.getHours() * 60 + nowDate.getMinutes();
@@ -606,22 +611,56 @@ function buildLocalSchedule(brainDump = '') {
 
   const openGoals = (S.goals || []).filter(g => !g.done).slice(0, 4).map(g => g.name);
 
+  // Deduplicate work pool (case-insensitive, stripping "Goal: " prefix)
+  const norm = s => String(s || '').toLowerCase().replace(/^goal:\s*/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const seenWork = new Set();
+  const addWork = item => {
+    const clean = String(item || '').trim();
+    const key = norm(clean);
+    if (!key || seenWork.has(key)) return;
+    seenWork.add(key);
+    workPool.push(clean);
+  };
+
   const workPool = [];
-  dumpTasks.forEach(t => workPool.push(t));
-  openGoals.forEach(g => workPool.push(`Goal: ${g}`));
-  profileGoals.forEach(g => workPool.push(g));
+  dumpTasks.forEach(addWork);
+  openGoals.forEach(g => addWork(`Goal: ${g}`));
+  profileGoals.forEach(addWork);
 
   const existing = S.tasks
     .filter(t => !t.done && !/^(breakfast|lunch|dinner|break:|short break|recharge break|wind down|sleep prep|evening wind down)/i.test(t.title))
     .slice(0, 3)
     .map(t => t.title);
-  existing.forEach(e => {
-    if (!workPool.includes(e)) workPool.unshift(e);
+  existing.reverse().forEach(e => {
+    const key = norm(e);
+    if (key && !seenWork.has(key)) {
+      seenWork.add(key);
+      workPool.unshift(e);
+    }
   });
 
   if (!workPool.length) {
     workPool.push('Deep focus session', 'Work on top priority', 'Progress check');
   }
+
+  // Healthy reset breaks mixed with non-duplicate hobbies
+  const healthyBreaks = [
+    'Break: drink water & stretch',
+    'Break: go on a short walk',
+    'Break: rest eyes & breathe',
+    'Break: grab a healthy snack'
+  ];
+  const breakPool = [];
+  const uniqueHobbyBreaks = hobbies
+    .filter(hb => !seenWork.has(norm(hb)))
+    .map(hb => `Break: ${hb.toLowerCase()}`);
+
+  const maxLen = Math.max(uniqueHobbyBreaks.length, healthyBreaks.length);
+  for (let i = 0; i < maxLen; i++) {
+    if (i < healthyBreaks.length) breakPool.push(healthyBreaks[i]);
+    if (i < uniqueHobbyBreaks.length) breakPool.push(uniqueHobbyBreaks[i]);
+  }
+  if (!breakPool.length) breakPool.push(...healthyBreaks);
 
   const blocks = [];
   const add = (title, mins) => {
@@ -634,7 +673,7 @@ function buildLocalSchedule(brainDump = '') {
   let hadLunch = curMin > 14 * 60 + 30;
   let hadDinner = curMin > 20 * 60;
   let poolIdx = 0;
-  let hobbyIdx = 0;
+  let breakIdx = 0;
 
   if (isSchoolDay() && S.school) {
     const parts = S.school.split(/to|-/i);
@@ -650,9 +689,35 @@ function buildLocalSchedule(brainDump = '') {
         blocks.push({ title: 'School', time: minToHHMM(startSchool), done: false });
         curMin = schoolEnd + 15;
         hadLunch = true;
-        const firstBreak = hobbies.length ? `Break: ${hobbies[hobbyIdx++ % hobbies.length].toLowerCase()}` : 'Recharge break';
-        add(firstBreak, 20);
+        add(breakPool[breakIdx++ % breakPool.length], 20);
       }
+    }
+  }
+
+  while (curMin < bedMin - 30 && blocks.length < 9) {
+    if (!hadBreakfast && curMin >= 6 * 60 && curMin <= 10 * 60 + 30) {
+      add('Breakfast', 30);
+      hadBreakfast = true;
+      continue;
+    }
+    if (!hadLunch && curMin >= 11 * 60 + 30 && curMin <= 14 * 60 + 15) {
+      add('Lunch', 40);
+      hadLunch = true;
+      continue;
+    }
+    if (!hadDinner && curMin >= 17 * 60 + 45 && curMin <= 20 * 60) {
+      add('Dinner', 45);
+      hadDinner = true;
+      continue;
+    }
+
+    const nextGoalTitle = workPool[poolIdx % workPool.length];
+    poolIdx++;
+    const duration = (curMin + 55 <= bedMin - 25) ? 50 : 35;
+    add(nextGoalTitle, duration);
+
+    if (curMin + 25 < bedMin - 25 && blocks.length < 8) {
+      add(breakPool[breakIdx++ % breakPool.length], 20);
     }
   }
 
@@ -778,9 +843,12 @@ function build(text) {
 
 async function readCalendar(f) {
   ai(async () => {
+    const key = getApiKey();
     const ask = `Find every date with no school (holidays, breaks, teacher workdays) in this school calendar. Today is ${iso()}; use it to infer the school year. Reply only with a JSON array of {"date":"YYYY-MM-DD","end":"YYYY-MM-DD","label":string}.`;
     let r;
+
     if (f.type.startsWith('image/')) {
+      if (!key) throw 'To scan screenshots/images, add your free Gemini API key in Setup first.';
       r = await sample.json(ask, { images: [f] });
     } else {
       let text = '';
@@ -793,15 +861,73 @@ async function readCalendar(f) {
         text = await f.text();
       }
       if (!text.trim()) throw 'I couldn’t read text in that file. Try a screenshot of the calendar.';
-      r = await sample.json(ask + '\n\n' + text.slice(0, 60000));
+
+      if (key) {
+        r = await sample.json(ask + '\n\n' + text.slice(0, 60000));
+      } else {
+        r = parseCalendarLocally(text, f.name);
+        if (!r.length) throw 'No days off found automatically. Add a Gemini API key in Setup for smart AI scanning.';
+      }
     }
+
     const found = (Array.isArray(r) ? r : [])
       .filter(o => /^\d{4}-\d\d-\d\d$/.test(o.date))
       .map(o => ({ date: o.date, end: String(o.end || o.date), label: String(o.label || 'No school') }));
-    if (!found.length) throw 'I didn’t find any days off. Try a clearer screenshot.';
+    if (!found.length) throw 'I didn’t find any days off. Try a clearer file or screenshot.';
     S.off = found;
     return `Added ${found.length} days off.`;
   });
+}
+
+/* Local no-key calendar parser for .ics and text/PDF school calendars */
+function parseCalendarLocally(text, fileName = '') {
+  const results = [];
+  const seen = new Set();
+  const add = (date, end, label) => {
+    if (!/^\d{4}-\d\d-\d\d$/.test(date)) return;
+    const key = date + '|' + label;
+    if (seen.has(key)) return;
+    seen.add(key);
+    results.push({ date, end: end || date, label: String(label || 'No school').slice(0, 48) });
+  };
+
+  const offRegex = /(no\s*school|holiday|break|workday|work\s*day|closed|recess|planning\s*day|in-?service|professional\s*development|labor\s*day|memorial\s*day|mlk|martin\s*luther|thanksgiving|winter|spring|summer|presidents|veterans|columbus|juneteenth)/i;
+
+  // 1. Parse .ics files
+  if (/\.ics$/i.test(fileName) || /BEGIN:VEVENT/i.test(text)) {
+    const events = text.split(/BEGIN:VEVENT/i).slice(1);
+    for (const ev of events) {
+      const summary = (ev.match(/SUMMARY[^:]*:(.+)/i)?.[1] || '').trim();
+      const dtStart = (ev.match(/DTSTART[^:]*:(\d{4})(\d{2})(\d{2})/i) || []);
+      const dtEnd = (ev.match(/DTEND[^:]*:(\d{4})(\d{2})(\d{2})/i) || []);
+      if (dtStart.length && offRegex.test(summary)) {
+        const start = `${dtStart[1]}-${dtStart[2]}-${dtStart[3]}`;
+        const end = dtEnd.length ? `${dtEnd[1]}-${dtEnd[2]}-${dtEnd[3]}` : start;
+        add(start, end, summary);
+      }
+    }
+    if (results.length) return results;
+  }
+
+  // 2. Parse YYYY-MM-DD or MM/DD/YYYY lines in text/CSV/PDF
+  const lines = text.split(/\n|;/);
+  const yearNow = new Date().getFullYear();
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line || !offRegex.test(line)) continue;
+    const isoMatch = line.match(/(\d{4}-\d{2}-\d{2})/);
+    if (isoMatch) {
+      add(isoMatch[1], isoMatch[1], line.replace(isoMatch[1], '').replace(/[,-]+/g, ' ').trim() || 'No school');
+      continue;
+    }
+    const usMatch = line.match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+    if (usMatch) {
+      const yr = usMatch[3] ? (usMatch[3].length === 2 ? '20' + usMatch[3] : usMatch[3]) : String(yearNow);
+      const date = `${yr}-${pad(+usMatch[1])}-${pad(+usMatch[2])}`;
+      add(date, date, line.replace(usMatch[0], '').replace(/[,-]+/g, ' ').trim() || 'No school');
+    }
+  }
+  return results;
 }
 
 const row = (label, sub, done, toggle, list, item, onOpen = null) => {
@@ -1172,13 +1298,15 @@ const views = {
     file.onchange = () => file.files[0] && readCalendar(file.files[0]);
     const hours = field('School hours, like 8:30am to 3pm', 'input', S.school);
     hours.onchange = () => { S.school = hours.value; save(); };
+    const apiInput = h('input', { type: 'password', placeholder: 'Optional: Gemini API key (saved only on this device)', value: S.apiKey || '', ariaLabel: 'Gemini API key' });
+    apiInput.onchange = () => { S.apiKey = apiInput.value.trim(); save(); };
     const auto = h('input', { type: 'checkbox', checked: S.auto, onchange: e => { S.auto = e.target.checked; save(); } });
     auto.style.width = 'auto';
     auto.style.minHeight = '20px';
     return [
       card(
         'School calendar',
-        h('small', { textContent: 'Upload a PDF, screenshot or calendar file, then check the days below.' }),
+        h('small', { textContent: 'Upload a PDF, .ics, CSV, or screenshot (screenshots need a Gemini API key below).' }),
         file,
         hours,
         ...S.off.map(o => h(
@@ -1187,6 +1315,11 @@ const views = {
           h('span', { textContent: o.label }, h('small', { textContent: o.date + (o.end !== o.date ? ' to ' + o.end : '') })),
           btn('✕', () => { S.off.splice(S.off.indexOf(o), 1); save(); render(false); })
         ))
+      ),
+      card(
+        'AI Scanner Key (optional)',
+        h('small', { textContent: 'Stored only in your phone’s browser—never uploaded to GitHub. Needed for scanning calendar screenshots and live AI chat.' }),
+        apiInput
       ),
       card('Daily schedule', h('label', {}, auto, ' Build my schedule automatically when I open the app each day')),
       card(
