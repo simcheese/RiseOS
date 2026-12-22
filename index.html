@@ -247,6 +247,23 @@ small{color:#b4c6e0;display:block;font-size:12.5px}
 <main id="app"></main>
 <nav id="nav" hidden></nav>
 
+<script>
+const app = document.getElementById('app');
+const nav = document.getElementById('nav');
+
+if (typeof pdfjsLib !== 'undefined') {
+  pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+}
+
+const today = (off = 0) => {
+  const d = new Date();
+  d.setDate(d.getDate() - off);
+  return d.toDateString();
+};
+
+const MAX_STREAK_SAVES = 3;
+const clampSaves = n => Math.max(0, Math.min(MAX_STREAK_SAVES, Number.isFinite(+n) ? Math.floor(+n) : 0));
+
 const DEFAULT_SCHOOL_OFF = [
   { date: '2026-09-07', end: '2026-09-07', label: 'Labor Day' },
   { date: '2026-09-11', end: '2026-09-11', label: 'Erev Rosh Hashanah' },
